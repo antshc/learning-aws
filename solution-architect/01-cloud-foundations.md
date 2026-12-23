@@ -1,0 +1,73 @@
+# 1. Cloud foundations
+
+**Goal:** Understand AWS infrastructure, administrative boundaries, permissions and cloud economics before designing workloads.
+
+## Terminology
+
+| Term | Explanation | Example |
+| --- | --- | --- |
+| Region | A geographical AWS infrastructure location containing multiple Availability Zones. Select it based on latency, data residency, service availability and pricing. | Run a European customer application in Frankfurt. |
+| Availability Zone (AZ) | A separated infrastructure location within a region. Deploying redundant resources across AZs helps tolerate localized failures. | Two application instances in different AZs behind a load balancer. |
+| Edge location | A point of presence closer to users, used by services such as CloudFront to reduce latency. It is not a general-purpose application region. | Serve cached images to customers in another country. |
+| AWS account | A boundary for resource ownership, permissions, quotas and billing. Multiple accounts reduce blast radius and separate workloads. | Separate production, development and security accounts. |
+| Shared responsibility | AWS protects the underlying cloud infrastructure; customers remain responsible for their workload configuration, data, identity and other controls. The boundary varies by service. | Patch an EC2 guest OS yourself; AWS operates the S3 infrastructure. |
+| IaaS, PaaS, serverless | IaaS gives infrastructure control; PaaS delegates more runtime/platform operation; serverless further abstracts provisioning and capacity management. These models trade operational control against managed convenience. | EC2 versus Elastic Beanstalk versus Lambda. |
+| Authentication | Establishes the identity of a user, application or workload. Credentials, federation or tokens can provide proof. | A developer signs in through company SSO. |
+| Authorization | Determines what an authenticated principal may do to a resource. AWS evaluates applicable policies, and explicit denies take precedence. | Permit a worker to read one S3 prefix but not delete data. |
+| Least privilege | Grant only the actions and resources required by a task. Constrain permissions and review them as the system evolves. | Allow API code to read its own database secret only. |
+| Consumption pricing | Charges depend on usage dimensions such as compute time, storage, requests and data transfer. Every architecture has a different cost profile, including possible idle charges. | A Lambda API incurs request/compute costs while an EC2 server incurs instance running costs. |
+
+## AWS services
+
+Azure equivalents in this guide are approximate, not feature-for-feature matches.
+
+| Service | Explanation and usage | Azure equivalent |
+| --- | --- | --- |
+| [IAM](https://docs.aws.amazon.com/IAM/latest/UserGuide/introduction.html) | Defines identities, roles and policies for AWS API access. Applications should normally use roles with temporary credentials instead of long-lived keys. | Entra ID and Azure RBAC |
+| [STS](https://docs.aws.amazon.com/STS/latest/APIReference/welcome.html) | Issues temporary AWS credentials, including when a trusted principal assumes an IAM role. Useful for cross-account access and federation. | Entra token issuance / managed identity mechanisms |
+| [IAM Identity Center](https://docs.aws.amazon.com/singlesignon/latest/userguide/what-is.html) | Provides centralized workforce access to AWS accounts through identity sources and permission sets. Useful for employee access across environments. | Entra ID enterprise access |
+| [Organizations](https://docs.aws.amazon.com/organizations/latest/userguide/orgs_introduction.html) | Groups accounts, consolidates billing and supports organizational controls. Service control policies (SCPs) limit available permissions in affected member accounts; they do not grant permissions. | Azure management groups |
+| [AWS Budgets](https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html) | Tracks cost or usage against configured thresholds and sends alerts. Budget alerts alone do not automatically cap spending. | Azure budgets |
+| [Cost Explorer](https://docs.aws.amazon.com/cost-management/latest/userguide/ce-what-is.html) | Analyzes historical and forecasted AWS cost and usage by dimensions such as service, account and tags. Use it to identify cost drivers and trends. | Azure Cost Management |
+
+## Comparisons
+
+| Choice | Decision criteria |
+| --- | --- |
+| Single account vs multiple accounts | A sandbox can use one account; production systems benefit from separate ownership, permissions, quotas and financial boundaries. |
+| IAM user vs role | Prefer federated workforce access and roles for workloads. Long-lived IAM user credentials are exceptional, not the normal application authentication mechanism. |
+| On-demand vs Savings Plans / Reserved Instances vs Spot | On-demand avoids commitments; commitments suit predictable eligible usage; Spot uses interruptible spare capacity and suits fault-tolerant jobs. Compare coverage, term, utilization and interruption risk. |
+| Multi-AZ vs multi-region | Multi-AZ addresses local infrastructure outages. Multi-region may address regional disruptions or geographic requirements, but adds replication, routing, failover and cost complexity. |
+
+## Practical example — development and production isolation
+
+```mermaid
+flowchart TD
+    DEV[Developer] --> SSO[IAM Identity Center]
+    ORG[AWS Organizations] --> D[Development account]
+    ORG --> P[Production account]
+    SSO --> DR[Developer role]
+    SSO --> PR[Restricted production role]
+    DR --> D
+    PR --> P
+    D --> B[Budget and cost tracking]
+    P --> B
+```
+
+A team deploys an e-commerce application into development and production accounts. Developers work with a development role; CI/CD assumes a dedicated deployment role in production. A production workload uses its own role, not the developer's credentials.
+
+**Exercise:** In a sandbox, configure a budget notification, inspect account and region settings, and use an authorized role to list permitted S3 resources. Check that unrelated actions are denied; delete any temporary resources afterward.
+
+## Knowledge checklist
+
+- [ ] Explain regions, AZs and edge locations.
+- [ ] Explain account boundaries, roles, temporary credentials and SCPs.
+- [ ] Distinguish shared responsibility for EC2 and managed services.
+- [ ] Understand the cost impact of idle capacity, requests and transfer.
+- [ ] Explain why budget alerts are not hard spending limits.
+
+## References
+
+- [AWS global infrastructure](https://docs.aws.amazon.com/whitepapers/latest/aws-overview/global-infrastructure.html)
+- [Shared responsibility](https://docs.aws.amazon.com/wellarchitected/latest/framework/shared-responsibility.html)
+- [AWS pricing](https://aws.amazon.com/pricing/)
