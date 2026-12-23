@@ -6,8 +6,9 @@
 
 | Term | Explanation | Example |
 | --- | --- | --- |
-| Region | A geographical AWS infrastructure location containing multiple Availability Zones. Select it based on latency, data residency, service availability and pricing. | Run a European customer application in Frankfurt. |
-| Availability Zone (AZ) | A separated infrastructure location within a region. Deploying redundant resources across AZs helps tolerate localized failures. | Two application instances in different AZs behind a load balancer. |
+| Region | A geographical area containing multiple physically separated Availability Zones, not a single building or data center. AZs in the same region are linked by redundant, low-latency private fiber networks. Regions are designed to operate independently of each other; select one based on latency, data residency, service availability and pricing. | Run a European application in the Frankfurt region (eu-central-1), with workloads spread across multiple local AZs. |
+| Availability Zone (AZ) | One or more separate data centers within a region, with independent and redundant power, networking and connectivity infrastructure. Different AZs do not occupy the same data center; AWS separates them geographically, by distances of up to about 100 km, to reduce correlated failures while preserving low-latency communication. Deploying across AZs helps tolerate a data center or AZ outage. | An EC2 instance in each of two Frankfurt AZs, backed by separate physical facilities. |
+| Data center | A physical facility containing server racks, storage, networking, cooling and power equipment. AWS runs customer workloads on physical servers within these facilities; a single AZ may contain multiple data centers, and an EC2 placement in an AZ does not normally let you select a specific building or rack. | Two EC2 instances in the same AZ can share a failure domain even if they run on different physical servers. |
 | Edge location | A point of presence closer to users, used by services such as CloudFront to reduce latency. It is not a general-purpose application region. | Serve cached images to customers in another country. |
 | AWS account | A boundary for resource ownership, permissions, quotas and billing. Multiple accounts reduce blast radius and separate workloads. | Separate production, development and security accounts. |
 | Shared responsibility | AWS protects the underlying cloud infrastructure; customers remain responsible for their workload configuration, data, identity and other controls. The boundary varies by service. | Patch an EC2 guest OS yourself; AWS operates the S3 infrastructure. |
@@ -69,5 +70,6 @@ A team deploys an e-commerce application into development and production account
 ## References
 
 - [AWS global infrastructure](https://docs.aws.amazon.com/whitepapers/latest/aws-overview/global-infrastructure.html)
+- [AWS Availability Zones and fault isolation boundaries](https://docs.aws.amazon.com/whitepapers/latest/aws-fault-isolation-boundaries/availability-zones.html)
 - [Shared responsibility](https://docs.aws.amazon.com/wellarchitected/latest/framework/shared-responsibility.html)
 - [AWS pricing](https://aws.amazon.com/pricing/)
