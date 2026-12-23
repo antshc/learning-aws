@@ -8,6 +8,7 @@
 | --- | --- | --- |
 | CIDR | Represents an IP range using a network prefix and prefix length. A shorter IPv4 prefix contains more addresses; AWS reserves some addresses within each IPv4 subnet. | A VPC with 10.0.0.0/16 and a subnet with 10.0.1.0/24. |
 | Subnet | A range of IP addresses inside a VPC, located in a single AZ. Separating workloads into subnets enables different routing and network filtering arrangements. | Application and database subnets in two AZs. |
+| Network interface / NIC | A physical or virtual network adapter that connects a workload to a network and sends and receives packets. In AWS, an Elastic Network Interface (ENI) is the virtual adapter connecting a resource to a VPC subnet; it carries private IP addresses, a MAC address and associated security groups. | An EC2 instance communicates with RDS through its ENI in a private subnet. |
 | Route table | Maps destination network prefixes to targets, such as a gateway or connection. The most specific matching route generally determines the path, subject to AWS route priorities. | Default IPv4 route 0.0.0.0/0 points to an Internet Gateway for a public subnet. |
 | Public subnet | Has a route to an Internet Gateway. A resource still needs suitable public addressing and allowed traffic to communicate directly over IPv4 with the internet. | Internet-facing ALB. |
 | Private subnet | Has no direct Internet Gateway route. Workloads can initiate outbound connections using a NAT Gateway or privately access supported services through endpoints. | An ECS backend that calls a payment API. |
@@ -22,6 +23,7 @@
 | Service | Explanation and usage | Azure equivalent |
 | --- | --- | --- |
 | [VPC](https://docs.aws.amazon.com/vpc/latest/userguide/what-is-amazon-vpc.html) | Logically isolated virtual network that defines address ranges, subnets, gateways and routes. Use it to establish connectivity boundaries for workloads. | Virtual Network |
+| [Elastic Network Interface (ENI)](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/using-eni.html) | Virtual network adapter created within a VPC subnet. It provides the workload's network identity (private IP addresses and MAC address) and security group associations. EC2 has a primary ENI; supported secondary ENIs may be detached and attached to another instance in the same AZ while retaining their attributes. Managed services such as interface VPC endpoints and ECS tasks can also use ENIs. | Network Interface (NIC) |
 | [Internet Gateway](https://docs.aws.amazon.com/vpc/latest/userguide/VPC_Internet_Gateway.html) | Provides internet connectivity for eligible VPC resources when routing, addressing and security permit it. Internet-facing components use this path. | No direct equivalent |
 | [NAT Gateway](https://docs.aws.amazon.com/vpc/latest/userguide/vpc-nat-gateway.html) | A public NAT Gateway lets private IPv4 workloads initiate outbound internet connections without exposing them to unsolicited inbound internet traffic. Consider availability topology and data processing cost. | NAT Gateway |
 | [VPC endpoints](https://docs.aws.amazon.com/vpc/latest/privatelink/privatelink-access-aws-services.html) | Gateway endpoints support S3 and DynamoDB; interface endpoints use private network interfaces and AWS PrivateLink. Connect to supported services or exposed endpoints without public internet paths. | Service Endpoint / Private Endpoint |
@@ -77,6 +79,7 @@ Deploy redundant components across two AZs when required by the availability tar
 ## Knowledge checklist
 
 - [ ] Calculate CIDR ranges and explain public, private and isolated subnets.
+- [ ] Explain how ENIs connect workloads to a subnet and how IP addresses and security groups are associated with them.
 - [ ] Trace requests through DNS, load balancers and routing.
 - [ ] Explain stateful and stateless filtering.
 - [ ] Select ALB or NLB, NAT or a VPC endpoint.
