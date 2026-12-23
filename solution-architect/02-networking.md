@@ -36,6 +36,22 @@
 | VPC peering / Transit Gateway | Peering connects two VPCs through non-transitive private routes. Transit Gateway provides centralized routing between multiple networks; both require non-overlapping addressing for typical routed connectivity. | VNet peering / Virtual WAN |
 | Site-to-Site VPN / Direct Connect | VPN creates encrypted connectivity over network infrastructure such as the internet; Direct Connect provides dedicated connectivity via a provider or connection. Direct Connect alone does not imply encryption. | VPN Gateway / ExpressRoute |
 
+## AWS networking restrictions
+
+- **Account:** Can contain resources across multiple regions.
+- **Region:** Contains multiple AZs and VPCs.
+- **VPC:** Belongs to one region; spans multiple AZs. Different VPCs are isolated by default, regardless of account or region.
+- **Subnet:** Belongs to one VPC and one AZ; CIDR ranges cannot overlap within a VPC.
+- **ENI:** Belongs to one subnet; attaches to EC2 within the same AZ.
+- **Route Table:** Belongs to one VPC; serves multiple subnets.
+- **Security Group:** Stateful, allow-only rules.
+- **NACL:** Stateless, subnet-level allow and deny rules.
+- **Internet Gateway:** One per VPC.
+- **VPC Peering:** Connects two VPCs across accounts or regions; no overlapping CIDRs or transitive routing.
+- **Transit Gateway:** Regional routing hub connecting multiple networks; supports inter-region peering.
+- **AWS Cloud WAN:** Centrally managed global network connecting VPCs and external networks across regions.
+- **Site-to-Site VPN:** Connects external networks to AWS through two encrypted tunnels.
+
 ## Comparisons
 
 | Choice | Decision criteria |
