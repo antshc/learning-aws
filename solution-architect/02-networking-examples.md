@@ -1,6 +1,6 @@
 # AWS networking — practical architecture examples
 
-Companion to [Chapter 2 — Networking](02-networking.md). The following five cases illustrate how VPCs, subnets, VPC peering, Site-to-Site VPN and Transit Gateway fit together.
+Companion to [Chapter 2 — Networking](02-networking.md). The following seven cases illustrate how VPCs, subnets, VPC peering, Site-to-Site VPN and Transit Gateway fit together.
 
 ## 1. Single VPC — public and private subnets
 
@@ -169,6 +169,71 @@ Transit Gateway acts as a centralized routing hub for VPC attachments and on-pre
 
 Use separate Transit Gateway route tables and appropriate security controls to restrict access between production, development and shared services. Attachment to the same hub does not automatically imply that every network should be able to communicate with every other network.
 
+## 6. Inter-Region VPC peering — direct private connectivity
+
+**Business case:** A production application in Frankfurt communicates privately with a recovery or analytics service in Ireland.
+
+```mermaid
+flowchart LR
+    subgraph R1["Frankfurt — eu-central-1"]
+        subgraph A["VPC A — 10.0.0.0/16"]
+            API["EC2 — 10.0.1.10"]
+        end
+    end
+    subgraph R2["Ireland — eu-west-1"]
+        subgraph B["VPC B — 10.1.0.0/16"]
+            SVC["EC2 — 10.1.1.20"]
+        end
+    end
+    API <-->|Private traffic| P[Inter-Region VPC Peering]
+    P <--> SVC
+```
+
+| Route table | Destination | Target |
+| --- | --- | --- |
+| Frankfurt application subnet | 10.1.0.0/16 | VPC peering connection |
+| Ireland service subnet | 10.0.0.0/16 | VPC peering connection |
+
+VPC peering works between different AWS regions as well as within a region. Cross-region peering traffic stays on the AWS global private backbone; it needs neither an Internet Gateway nor a VPN connection. The VPCs require non-overlapping IP ranges and appropriate routing and security rules.
+
+This is direct connectivity between the two networks. It does not merge them into one VPC or create transitive routes to other peered networks.
+
+## 7. Inter-Region Transit Gateway peering — multi-region enterprise network
+
+**Business case:** Production workloads in Frankfurt need to communicate with analytics and recovery workloads in Ireland, with several separate VPCs in each region.
+
+```mermaid
+flowchart LR
+    subgraph R1["Frankfurt — eu-central-1"]
+        A["Orders VPC — 10.0.0.0/16"] <--> T1[Transit Gateway]
+        B["Payments VPC — 10.1.0.0/16"] <--> T1
+    end
+    subgraph R2["Ireland — eu-west-1"]
+        T2[Transit Gateway] <--> C["Analytics VPC — 10.2.0.0/16"]
+        T2 <--> D["Recovery VPC — 10.3.0.0/16"]
+    end
+    T1 <-->|Inter-Region Peering| T2
+```
+
+Transit Gateway is regional. Attach the VPCs to the local gateway in each region and connect the gateways using an inter-region peering attachment. Configure VPC routes to the local Transit Gateway, and static routes on the relevant Transit Gateway route tables for the remote VPC CIDR ranges. Configure return routes and local attachment routes as well.
+
+| Transit Gateway route table | Remote destination | Target |
+| --- | --- | --- |
+| Frankfurt | 10.2.0.0/16, 10.3.0.0/16 | Inter-region peering attachment |
+| Ireland | 10.0.0.0/16, 10.1.0.0/16 | Inter-region peering attachment |
+
+This approach avoids a separate direct VPC peering connection for every pair of networks. Use route tables and security controls to permit only the required connectivity.
+
+### Cross-region connectivity options
+
+| Approach | Use case |
+| --- | --- |
+| Inter-Region VPC Peering | Direct connectivity between two VPCs. |
+| Inter-Region Transit Gateway Peering | Connect multiple VPCs through regional routing hubs. |
+| AWS Cloud WAN | Centrally manage large global enterprise networks. |
+
+Cross-region networking introduces additional latency and data transfer charges even over the AWS private backbone. Assess the business requirement and data transfer volume before creating cross-region dependencies.
+
 ## Summary
 
 | Case | Main concept |
@@ -178,6 +243,8 @@ Use separate Transit Gateway route tables and appropriate security controls to r
 | 3. VPC peering | Privately connect two distinct VPCs. |
 | 4. Site-to-Site VPN | Privately reach an on-premises network through encrypted tunnels. |
 | 5. Transit Gateway | Centralize routing across multiple networks and hybrid connections. |
+| 6. Inter-Region VPC peering | Privately connect two VPCs in different AWS regions. |
+| 7. Inter-Region Transit Gateway peering | Connect regional routing hubs for multi-region networks. |
 
 ## References
 
@@ -185,5 +252,7 @@ Use separate Transit Gateway route tables and appropriate security controls to r
 - [How VPC peering connections work](https://docs.aws.amazon.com/vpc/latest/peering/vpc-peering-basics.html)
 - [How AWS Site-to-Site VPN works](https://docs.aws.amazon.com/vpn/latest/s2svpn/how_it_works.html)
 - [AWS Transit Gateway](https://docs.aws.amazon.com/vpc/latest/tgw/)
+- [VPC peering connectivity options](https://docs.aws.amazon.com/whitepapers/latest/aws-vpc-connectivity-options/vpc-peering.html)
+- [Transit Gateway peering attachments](https://docs.aws.amazon.com/vpc/latest/tgw/tgw-peering.html)
 
 [Back to Chapter 2 — Networking](02-networking.md)
