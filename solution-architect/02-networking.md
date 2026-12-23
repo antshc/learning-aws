@@ -76,6 +76,8 @@ Deploy redundant components across two AZs when required by the availability tar
 
 **Exercise:** Sketch the address ranges, per-subnet routes and security rules; trace browser-to-database and application-to-payment traffic. Explain how each flow behaves if one AZ fails.
 
+For additional cases, see [AWS networking — practical architecture examples](02-networking-examples.md): single-VPC subnets, multi-AZ deployment, VPC peering, Site-to-Site VPN and Transit Gateway.
+
 ## Knowledge checklist
 
 - [ ] Calculate CIDR ranges and explain public, private and isolated subnets.
