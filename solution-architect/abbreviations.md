@@ -31,6 +31,7 @@ Quick reference for abbreviations and common shorthand used across the [Solution
 | ECS | Elastic Container Service | AWS-native container orchestration service. |
 | EFS | Elastic File System | Managed shared NFS file storage. |
 | EKS | Elastic Kubernetes Service | AWS-managed Kubernetes service. |
+| ENI | Elastic Network Interface | Virtual network adapter in an AWS VPC subnet. |
 | FIFO | First In, First Out | Ordering model; SQS FIFO queues preserve order within a message group. |
 | HTTP | Hypertext Transfer Protocol | Application-level protocol for web requests and responses. |
 | HTTPS | Hypertext Transfer Protocol Secure | HTTP carried over TLS. |
@@ -43,11 +44,13 @@ Quick reference for abbreviations and common shorthand used across the [Solution
 | IPv4 | Internet Protocol version 4 | IP addressing using 32-bit addresses. |
 | IPv6 | Internet Protocol version 6 | IP addressing using 128-bit addresses. |
 | KMS | Key Management Service | Manages cryptographic keys and authorized key operations. |
+| MAC | Media Access Control | Network interface identifier used for link-layer communication (MAC address). |
 | MFA | Multi-Factor Authentication | Requires multiple independent authentication factors. |
 | MTTR | Mean Time to Repair / Restore | Average time to repair or restore a service under a defined measurement. |
 | NACL | Network Access Control List | Stateless subnet-level network traffic filtering in AWS. |
 | NAT | Network Address Translation | Translates network addresses; a public NAT Gateway enables outbound IPv4 connectivity for private workloads. |
 | NFS | Network File System | Protocol for accessing shared file systems over a network, used by EFS. |
+| NIC | Network Interface Card | Physical or virtual network adapter connecting a workload to a network. |
 | NLB | Network Load Balancer | AWS transport-layer load balancer for supported TCP/UDP workloads. |
 | OAuth | OAuth authorization framework | Allows delegated access through access tokens; not an authentication protocol by itself. |
 | OIDC | OpenID Connect | Identity/authentication layer built on OAuth 2.0. |
