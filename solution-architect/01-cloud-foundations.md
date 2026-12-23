@@ -24,6 +24,42 @@
 | Least privilege | Grant only the actions and resources required by a task. Constrain permissions and review them as the system evolves. | Allow API code to read its own database secret only. |
 | Consumption pricing | Charges depend on usage dimensions such as compute time, storage, requests and data transfer. Every architecture has a different cost profile, including possible idle charges. | A Lambda API incurs request/compute costs while an EC2 server incurs instance running costs. |
 
+## Cloud service models
+
+### IaaS — Infrastructure as a Service
+
+AWS provides infrastructure. You manage the operating system, software and applications where applicable. Choose IaaS when you need control over machine configuration, storage or networking, and accept the corresponding operational responsibilities.
+
+| AWS service | Example usage | Azure equivalent |
+| --- | --- | --- |
+| EC2 | Run an ASP.NET Core API on an Ubuntu VM. You configure and patch the guest OS, install the runtime and deploy the application. | Virtual Machines |
+| EBS | Attach a persistent virtual disk to an EC2 instance for application data. You select capacity and performance, manage the filesystem and configure backups. | Managed Disks |
+| VPC | Define an isolated virtual network for EC2 instances and other workloads. You configure address ranges, subnets, network access and routing. | Virtual Network |
+
+### PaaS — Platform as a Service
+
+AWS manages the underlying infrastructure and platform. You manage application code, data and configuration. Choose PaaS to reduce infrastructure administration while retaining control over the application and its deployment settings.
+
+| AWS service | Example usage | Azure equivalent |
+| --- | --- | --- |
+| Elastic Beanstalk | Deploy an ASP.NET Core application to a supported platform. AWS provisions the underlying infrastructure and automates deployments; you configure the environment and platform updates. | App Service (approximate) |
+| RDS | Run PostgreSQL for an e-commerce application. AWS manages infrastructure, database engine maintenance and configured backups; you manage schemas, queries, access and database configuration. | Azure Database for PostgreSQL |
+| Amplify Hosting | Deploy a React frontend from a Git repository. AWS manages hosting, build/deployment integration and content delivery; you manage the frontend and build configuration. | Static Web Apps |
+
+RDS is an example of a managed database platform, also known as Database as a Service (DBaaS).
+
+### Serverless
+
+AWS manages server provisioning and underlying compute infrastructure. You focus on application logic and workload configuration. There are still servers, but you do not provision or maintain them directly; scaling and billing depend on the service and its configuration.
+
+| AWS service | Example usage | Azure equivalent |
+| --- | --- | --- |
+| Lambda | Process an order when an API request or queue message arrives. AWS manages execution environments and capacity; you supply code, dependencies, permissions and resource settings. | Azure Functions |
+| Fargate | Run a containerized .NET API or Python worker using ECS or supported EKS workloads without managing worker VMs. You configure the container image, CPU, memory, networking and application scaling. | Container Apps / Container Instances (approximate) |
+| DynamoDB | Store orders or shopping carts using key-based access without provisioning database servers. You design keys, indexes, access controls and the capacity mode. | Cosmos DB (approximate) |
+
+**Key distinction:** IaaS and PaaS describe service responsibility boundaries. Serverless describes an operational model that abstracts server management and can overlap with PaaS. Serverless does not necessarily mean scale-to-zero or no idle cost; for example, running Fargate tasks consume billable resources even without requests.
+
 ## AWS services
 
 Azure equivalents in this guide are approximate, not feature-for-feature matches.
@@ -91,6 +127,7 @@ A team deploys an e-commerce application into development and production account
 - [ ] Explain organization root, OUs, management and member accounts, and how SCPs inherit.
 - [ ] Explain account boundaries, roles, temporary credentials and SCPs.
 - [ ] Distinguish shared responsibility for EC2 and managed services.
+- [ ] Explain IaaS, PaaS and serverless, with three AWS examples each.
 - [ ] Understand the cost impact of idle capacity, requests and transfer.
 - [ ] Explain why budget alerts are not hard spending limits.
 
@@ -101,3 +138,5 @@ A team deploys an e-commerce application into development and production account
 - [Shared responsibility](https://docs.aws.amazon.com/wellarchitected/latest/framework/shared-responsibility.html)
 - [AWS Organizations terminology and concepts](https://docs.aws.amazon.com/organizations/latest/userguide/orgs_getting-started_concepts.html)
 - [AWS pricing](https://aws.amazon.com/pricing/)
+- [AWS cloud computing models](https://aws.amazon.com/types-of-cloud-computing/)
+- [Choosing an AWS compute service](https://docs.aws.amazon.com/decision-guides/latest/decision-guides/choosing-aws-compute-service.html)
