@@ -50,7 +50,7 @@
 - **VPC Peering:** Connects two VPCs across accounts or regions; no overlapping CIDRs or transitive routing.
 - **Transit Gateway:** Regional routing hub connecting multiple networks; supports inter-region peering.
 - **AWS Cloud WAN:** Centrally managed global network connecting VPCs and external networks across regions.
-- **Site-to-Site VPN:** Connects external networks to AWS through two encrypted tunnels.
+- **Site-to-Site VPN:** Connects external networks to AWS through two encrypted tunnels, supporting Azure-to-AWS, on-premises-to-AWS and other cross-cloud connections.
 
 ## Comparisons
 
