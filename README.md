@@ -7,6 +7,8 @@
 
 ## Solution Architect study guide
 
+- [AWS and architecture abbreviations](solution-architect/abbreviations.md)
+
 1. [Cloud foundations](solution-architect/01-cloud-foundations.md)
 2. [Networking](solution-architect/02-networking.md)
 3. [Compute and hosting](solution-architect/03-compute-and-hosting.md)
