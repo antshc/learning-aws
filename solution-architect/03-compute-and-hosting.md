@@ -67,6 +67,7 @@ For additional study material:
 
 - [AWS Fargate vs ECS vs Elastic Beanstalk vs Lambda — exam comparison](03-compute-services-comparison.md)
 - [AWS compute hosting — Solution Architect business cases](03-compute-business-cases.md)
+- [AWS Amplify Gen 3 — full-stack application management](03-amplify-gen3.md)
 
 ## Knowledge checklist
 
