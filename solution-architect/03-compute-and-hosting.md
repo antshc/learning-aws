@@ -63,6 +63,11 @@ A new order API has bursty traffic and a short execution path. Lambda is a reaso
 
 **Exercise:** Sketch deployment and rollback for both options. Estimate costs at low and peak demand; test autoscaling, latency, managed service limits and operational effort before choosing.
 
+For additional study material:
+
+- [AWS Fargate vs ECS vs Elastic Beanstalk vs Lambda — exam comparison](03-compute-services-comparison.md)
+- [AWS compute hosting — Solution Architect business cases](03-compute-business-cases.md)
+
 ## Knowledge checklist
 
 - [ ] Distinguish ECS, Fargate, EKS and ECR.
