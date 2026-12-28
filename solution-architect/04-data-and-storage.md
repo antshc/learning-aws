@@ -59,6 +59,8 @@ The order service needs atomic updates across orders and line items, so a relati
 
 For the detailed database architecture comparison, see [Amazon RDS vs Amazon Aurora](04-rds-vs-aurora.md).
 
+For recovery strategies, PITR, Multi-AZ failover and service-specific protection, see [Amazon S3, RDS, DynamoDB — Backup, replication and recovery](04-backup-and-recovery.md).
+
 ## Knowledge checklist
 
 - [ ] Explain object, block and file storage and their use cases.
