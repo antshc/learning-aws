@@ -36,7 +36,7 @@
 | Choice | Decision criteria |
 | --- | --- |
 | S3 vs EBS vs EFS | S3 for keyed objects and API access; EBS for block volumes; EFS for shared NFS files. |
-| RDS vs Aurora | RDS for supported relational engines and conventional managed database configurations; Aurora for compatible MySQL/PostgreSQL workloads that benefit from its cluster architecture. Benchmark both. |
+| RDS vs Aurora | RDS for conventional managed relational engines (including SQL Server, Oracle and MariaDB) and instance-based storage/replication; Aurora for MySQL/PostgreSQL-compatible workloads needing distributed shared storage (six copies across three AZs), up to 15 read replicas or Serverless compute scaling. Benchmark performance, availability and cost. |
 | RDS/Aurora vs DynamoDB | Relational for SQL, relationships and complex queries; DynamoDB for known key-based access patterns and managed scale. DynamoDB transactions exist but differ from relational modeling. |
 | Multi-AZ vs read replica | Multi-AZ configurations primarily address availability, although some also support readable replicas. Read replicas address read scaling and can lag; they are not automatically a failover strategy. |
 | Cache vs database | Cache for faster repeat access; database for authoritative state. Avoid using cached values as the sole authority for critical decisions. |
