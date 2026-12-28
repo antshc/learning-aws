@@ -57,6 +57,8 @@ The order service needs atomic updates across orders and line items, so a relati
 
 **Exercise:** Define read/write patterns, consistency requirements and partition keys; choose storage classes and backup retention. Simulate an empty cache and a database restore; record actual recovery time.
 
+For the detailed database architecture comparison, see [Amazon RDS vs Amazon Aurora](04-rds-vs-aurora.md).
+
 ## Knowledge checklist
 
 - [ ] Explain object, block and file storage and their use cases.
