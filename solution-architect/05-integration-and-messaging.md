@@ -60,6 +60,8 @@ An order is persisted along with an outbox event in one local transaction. A pub
 
 **Exercise:** Model the case where payment succeeds but stock reservation fails. Simulate duplicate delivery and worker interruption. Design the status visible to the customer, the compensation and the recovery path.
 
+For individual service diagrams and exam decision criteria, see [Amazon SQS vs SNS vs EventBridge](05-sqs-sns-eventbridge.md).
+
 ## Knowledge checklist
 
 - [ ] Explain commands, events, queues, topics and event buses.
