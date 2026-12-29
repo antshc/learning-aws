@@ -62,6 +62,8 @@ An order is persisted along with an outbox event in one local transaction. A pub
 
 For individual service diagrams and exam decision criteria, see [Amazon SQS vs SNS vs EventBridge](05-sqs-sns-eventbridge.md).
 
+For transactional email and customer messaging, see [AWS email and customer notifications](05-email-notifications.md).
+
 ## Knowledge checklist
 
 - [ ] Explain commands, events, queues, topics and event buses.
