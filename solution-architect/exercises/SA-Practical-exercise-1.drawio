@@ -1,6 +1,6 @@
 <mxfile host="app.diagrams.net">
   <diagram name="Page-1" id="ZOMm1ug-bzj49B465IIZ">
-    <mxGraphModel dx="2904" dy="1137" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0">
+    <mxGraphModel dx="3325" dy="1370" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
@@ -102,8 +102,8 @@
             </mxGeometry>
           </mxCell>
         </object>
-        <mxCell id="-zxr3Dx8qwadc42ufnIo-19" parent="1" style="shape=note;size=15;align=left;spacingLeft=10;html=1;whiteSpace=wrap;verticalAlign=top;" value="&lt;div&gt;Compute and scalability&lt;/div&gt;&lt;div&gt;Normal traffic: 200 requests/sec.&lt;/div&gt;&lt;div&gt;Peak traffic: 2,000 requests/sec.&lt;/div&gt;&lt;div&gt;Automatically scale based on demand.&lt;/div&gt;&lt;div&gt;Minimize infrastructure management and idle costs.&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;- ECS with the fargate, may transform to the microservices when neded or the use the ec2 isntances, no requremetn to support EKS&lt;/div&gt;&lt;div&gt;- ECS scale multiple instances of the API services&lt;/div&gt;&lt;div&gt;- ALB (Application load balancer),&amp;nbsp;WAF (Web Application Firewall)&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;UI&lt;/div&gt;&lt;div&gt;- S3 + Cloud front, host the frontend and the product images&lt;/div&gt;&lt;div&gt;- S3&amp;nbsp; the invoice pdfs with the STS (Security Token Service)&lt;/div&gt;" vertex="1">
-          <mxGeometry height="210" width="380" x="-370" y="80" as="geometry" />
+        <mxCell id="-zxr3Dx8qwadc42ufnIo-19" parent="1" style="shape=note;size=15;align=left;spacingLeft=10;html=1;whiteSpace=wrap;verticalAlign=top;" value="&lt;div&gt;Compute and scalability&lt;/div&gt;&lt;div&gt;Normal traffic: 200 requests/sec.&lt;/div&gt;&lt;div&gt;Peak traffic: 2,000 requests/sec.&lt;/div&gt;&lt;div&gt;Automatically scale based on demand.&lt;/div&gt;&lt;div&gt;Minimize infrastructure management and idle costs.&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;- ECS with the fargate, may transform to the microservices when neded or the use the ec2 isntances, no requremetn to support EKS&lt;/div&gt;&lt;div&gt;- ECS scale multiple instances of the API services&lt;/div&gt;&lt;div&gt;- ALB (Application load balancer),&amp;nbsp;WAF (Web Application Firewall)&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;UI&lt;/div&gt;&lt;div&gt;- S3 + Cloud front, host the frontend and the product images&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;Assets&lt;/div&gt;&lt;div&gt;- have different buckets for images and invocies because they have different security requremetns&lt;/div&gt;&lt;div&gt;- S3 bucket for the product images&lt;/div&gt;&lt;div&gt;&lt;span style=&quot;background-color: transparent; color: light-dark(#000000, var(--ge-light-color, #ffffff));&quot;&gt;- S3&amp;nbsp; the invoice pdfs with the STS (Security Token Service), backend requestthe STS after user acessibility validation&lt;/span&gt;&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="320" width="630" x="-370" y="80" as="geometry" />
         </mxCell>
       </root>
     </mxGraphModel>
