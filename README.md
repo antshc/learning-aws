@@ -17,3 +17,7 @@
 6. [Security](solution-architect/06-security.md)
 7. [Operations and delivery](solution-architect/07-operations-and-delivery.md)
 8. [Architecture review](solution-architect/08-architecture-review.md)
+
+## Solution Architect practical exercises
+
+- [Exercise #1 — E-commerce platform](solution-architect/exercises/01-e-commerce-platform.md)
