@@ -230,15 +230,34 @@ C4Deployment
 
 ## Requirement coverage
 
-| Area | Design and rationale |
+| Requirement | Coverage |
 | --- | --- |
-| **Compute and scaling — 15** | Fargate runs at least two API tasks across two AZs. ALB target tracking scales tasks to 2,000 RPS; Lambda scales consumers. A short load test confirms task/database sizing. |
-| **Networking — 15** | Public ALB subnets, private app subnets, and isolated data subnets are repeated across two AZs. Database has no public route. VPC endpoints/private security groups keep AWS traffic private. Dual-tunnel Site-to-Site VPN connects ERP. |
-| **Data and storage — 15** | Aurora handles ACID orders/payments. DynamoDB owns durable carts with TTL. ElastiCache caches product reads. S3/CloudFront serve international images; private S3 serves invoices through short-lived presigned URLs. |
-| **Messaging — 15** | API commits `Order + OutboxEvent` atomically. Publisher sends `OrderCreated` to SNS FIFO, then independent payment, inventory, and notification SQS FIFO queues. Each queue has retries and a DLQ. Consumers use event/payment IDs as idempotency keys. |
-| **Security — 15** | HTTPS through ACM; WAF at CloudFront/ALB; Cognito JWT validation; IAM task roles; Secrets Manager rotation; KMS encryption; private S3; and no raw payment-card storage. |
-| **HA and recovery — 15** | Multi-AZ services survive an AZ loss. Aurora Global Database, DynamoDB global tables, S3 CRR, replicated images, a warm ECS/ALB stack, and Route 53 failover provide regional recovery. Aurora PITR and S3 versioning cover accidental deletion. |
-| **Monitoring and cost — 10** | CloudWatch alarms cover 5xx/latency, tasks, replication lag, queue age/backlog, DLQs, and Lambda errors. X-Ray supplies traces; CloudTrail/Config track changes. Budgets and Cost Anomaly Detection send cost alerts. |
+| Normal traffic: 200 requests/sec. | At least two ECS Fargate API tasks across two AZs behind ALB; load-test baseline task and Aurora sizing. |
+| Peak traffic: 2,000 requests/sec. | ALB distributes traffic across scaled ECS tasks; validate 2,000 RPS, latency, errors and database capacity under load. |
+| Automatically scale based on demand. | ECS Service Auto Scaling using ALB requests per target or CPU; Lambda concurrency follows SQS backlog; DynamoDB on-demand. |
+| Minimize infrastructure management and idle costs. | Fargate and Lambda eliminate server management; scale to minimum API capacity, use on-demand DynamoDB and a small warm DR fleet. |
+| Frontend and API accessible over HTTPS. | Route 53 resolves storefront to CloudFront and API to ALB. ACM certificates provide HTTPS; ALB forwards HTTPS to ECS. WAF filters public traffic. |
+| Database must not be publicly accessible. | Aurora in isolated data subnets across two AZs; public access disabled; SG permits PostgreSQL only from authorized application and worker SGs. |
+| Backend services communicate privately. | Private Fargate/Lambda ENIs, internal VPC routes, service SGs and VPC endpoints; IAM task/execution roles restrict AWS API access. |
+| On-premises ERP system requires encrypted connectivity to AWS. | Site-to-Site VPN with two IPsec tunnels, virtual private gateway and ERP-specific routes; restrict access to approved networks. |
+| Database credentials must be securely stored and rotated. | Secrets Manager application-user secret encrypted with KMS; rotation configuration updates PostgreSQL credentials; applications refresh cached secrets. |
+| Orders and payments require relational transactions. | Aurora PostgreSQL ACID transactions via EF Core/Npgsql; order and outbox record committed atomically. Payment status committed locally; external charges use idempotency. |
+| Shopping carts require fast key-based access. | DynamoDB partition key e.g. customer/cart ID; on-demand capacity, TTL for expiring carts and PITR. |
+| Product images must load quickly for international customers. | Private S3 origin accessed through CloudFront OAC; edge-cache images near customers with cache-control and versioned URLs. |
+| Frequently accessed product information should be cached. | ElastiCache Valkey/Redis-compatible cache-aside for catalog reads; TTL and invalidation on product updates. |
+| Orders must be processed asynchronously. | Transactional outbox publisher sends committed OrderCreated events to SNS FIFO; API responds without waiting for consumers. |
+| Payment, inventory and notification services must process order events independently. | SNS FIFO fan-out to three dedicated SQS FIFO queues; one Lambda consumer per queue, with independent concurrency and retries. |
+| Failed messages must be recoverable. | SQS visibility timeout and retry/redrive policy; dedicated FIFO DLQ per consumer, CloudWatch alarm and controlled redrive after fixing the failure. |
+| Duplicate messages must not result in duplicate payments. | Stable payment/order ID as provider idempotency key; durable DynamoDB idempotency records, conditional writes and reconciliation before retrying uncertain outcomes. |
+| Survive an Availability Zone failure automatically. | ALB and ECS across two AZs; Aurora failover to reader in another AZ; ElastiCache Multi-AZ failover and AZ-local NAT Gateways. |
+| Recover from an entire region failure. | Warm DR VPC and ALB/ECS; promote Aurora secondary, activate regional consumers, use replicated DynamoDB/S3 data and shift API DNS via Route 53. |
+| **RPO:** Maximum 5 minutes. | Aurora Global Database, DynamoDB Global Tables and S3 CRR; monitor lag and retain replayable outbox events. Async replication does not guarantee 5 minutes; validate in DR tests. |
+| **RTO:** Maximum 30 minutes. | Pre-deploy warm application, networking and regional dependencies; promote data tier, scale tasks, activate workers, restore authentication and shift DNS; test end-to-end recovery time. |
+| Recover accidentally deleted database records and files. | Aurora and DynamoDB PITR restore into separate resources to recover records; S3 versioning restores prior object versions. |
+| Monitor application errors and performance. | CloudWatch logs, metrics, dashboards and alarms for API 5xx/latency, ECS CPU/memory, Lambda errors and database health; X-Ray traces. |
+| Alert administrators about growing message backlogs. | CloudWatch alarms on SQS oldest-message age, visible-message count and DLQ depth; SNS alerts administrators. |
+| Track AWS infrastructure changes. | CloudTrail records AWS API activity; AWS Config tracks resource configuration changes and compliance. |
+| Receive alerts when monthly spending exceeds the budget. | AWS Budgets sends actual/forecast threshold notifications; Cost Anomaly Detection alerts on unusual spend. |
 
 ## Key runtime flow
 
