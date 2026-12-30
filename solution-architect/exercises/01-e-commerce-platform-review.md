@@ -5,7 +5,7 @@
 Reviewed:
 
 - [Exercise requirements](./01-e-commerce-platform.md)
-- [Submitted Draw.io solution](./SA-Practical-exercise-1.drawio), including its embedded notes
+- [Submitted Draw.io solution](./01-e-commerce-platform-solution.drawio), including its embedded notes
 
 The exercise is estimated at **20–30 minutes**. This review therefore evaluates the presence and correctness of the required architecture decisions, not detailed implementation plans, quotas, runbooks, schemas, or production evidence. Items below are treated as gaps only when they affect a stated requirement or one of the assignment deliverables.
 
