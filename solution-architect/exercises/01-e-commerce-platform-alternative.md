@@ -167,7 +167,7 @@ C4Deployment
   - **AWS resources:** Dedicated ECS Fargate service (two small tasks across two AZs), task definition, ECR, Aurora, SNS FIFO topic, IAM task/execution roles, Secrets Manager, CloudWatch. No ALB required.
   - **Rationale:** Continuous polling gives predictable, low publishing latency for an interactive checkout and reuses the existing ECS cluster. Claim pending records using short database transactions and expiring leases; retry with the same event ID and mark published only after SNS acknowledges.
 - **Payment Consumer** — Charges the external payment provider using a stable idempotency key and records payment status.
-  - **Tech stack:** .NET Lambda, HttpClient, EF Core/Npgsql, AWS SDK for .NET.
+  - **Tech stack:** .NET Lambda, HttpClient, EF Core/Npgsql, AWS SDK for .NET, AWS.Lambda.Powertools.Idempotency.
   - **AWS resources:** Lambda, dedicated SQS FIFO queue and FIFO DLQ, Aurora, DynamoDB, Secrets Manager, IAM role, CloudWatch, NAT Gateway for provider access.
 - **Inventory Consumer** — Updates inventory independently of the payment and notification consumers.
   - **Tech stack:** .NET Lambda, EF Core/Npgsql, AWS SDK for .NET.
@@ -190,7 +190,7 @@ C4Deployment
 - **CloudFront + WAF** — CDN caching and web filtering; distribution, cache behaviors, OAC, WAF web ACL and ACM certificate.
 - **Application Load Balancer** — HTTPS termination and API load balancing; ALB, HTTPS listener, regional ACM certificate, WAF web ACL, IP target group and health checks.
 - **Aurora PostgreSQL** — ACID orders, payments, inventory, catalog and transactional outbox; Multi-AZ writer/reader cluster, DB subnet group, parameter groups, automated backups/PITR, Aurora Global Database.
-- **DynamoDB** — Carts and idempotency records; on-demand tables, TTL for expiring records, PITR, global table replicas.
+- **DynamoDB** — Separate carts and Powertools payment-idempotency tables; on-demand capacity, TTL for expiring records, PITR, global table replicas.
 - **ElastiCache** — Product read cache; Valkey or Redis-compatible replication group, Multi-AZ automatic failover, cache subnet group, TLS.
 - **S3** — Frontend assets, product images and private invoice PDFs; separate frontend/image and invoice buckets (or separate frontend and image buckets), Block Public Access, bucket policies, versioning, cross-region replication (CRR), lifecycle rules and SSE-KMS for invoices. Invoice access uses short-lived presigned URLs after API authorization.
 - **SNS + SQS** — Order-event fan-out, independent consumer processing and retry isolation; SNS FIFO topic, three FIFO subscriptions/queues, three FIFO DLQs, redrive policies, queue policies and Lambda event source mappings.
@@ -251,7 +251,7 @@ C4Deployment
 | Orders must be processed asynchronously. | Dedicated ECS publisher continuously polls committed outbox records and publishes OrderCreated to SNS FIFO; API responds without waiting for consumers. |
 | Payment, inventory and notification services must process order events independently. | SNS FIFO fan-out to three dedicated SQS FIFO queues; one Lambda consumer per queue, with independent concurrency and retries. |
 | Failed messages must be recoverable. | SQS visibility timeout and retry/redrive policy; dedicated FIFO DLQ per consumer, CloudWatch alarm and controlled redrive after fixing the failure. |
-| Duplicate messages must not result in duplicate payments. | Stable payment/order ID as provider idempotency key; durable DynamoDB idempotency records, conditional writes and reconciliation before retrying uncertain outcomes. |
+| Duplicate messages must not result in duplicate payments. | Stable payment ID as provider idempotency key; Powertools with DynamoDB handles concurrent processing and expiration; Aurora retains the payment outcome. Reconcile uncertain charges before retrying outside the provider's idempotency window. |
 | Survive an Availability Zone failure automatically. | ALB and ECS across two AZs; Aurora failover to reader in another AZ; ElastiCache Multi-AZ failover and AZ-local NAT Gateways. |
 | Recover from an entire region failure. | Warm DR VPC and ALB/ECS; promote Aurora secondary, activate regional publisher and consumers, use replicated DynamoDB/S3 data and shift API DNS via Route 53. |
 | **RPO:** Maximum 5 minutes. | Aurora Global Database, DynamoDB Global Tables and S3 CRR; monitor lag and retain replayable outbox events. Async replication does not guarantee 5 minutes; validate in DR tests. |
@@ -265,11 +265,13 @@ C4Deployment
 ## Key runtime flow
 
 1. Customer authenticates through Cognito and calls the API over HTTPS.
-2. The API commits the order and an outbox event in one Aurora transaction.
+2. The API generates a stable payment ID and commits the order, pending payment and outbox event in one Aurora transaction.
 3. The dedicated ECS publisher continuously polls and claims committed outbox records, publishes `OrderCreated` with a stable event ID, then marks each record published after SNS acknowledges it.
 4. SNS FIFO fans out to three SQS FIFO queues.
-5. Payment uses the stable order/payment ID as the provider idempotency key.
+5. Payment Lambda uses Powertools/DynamoDB to coordinate retries and sends the stable payment ID to the provider as its idempotency key; it saves the result in Aurora.
 6. Exhausted messages move to the consumer DLQ and create an alert.
+
+**Cross-cutting concept:** [Payment Idempotency](./01-e-commerce-platform-payment-idempotency.md) — payment identity, Powertools-managed locking, TTL, external provider deduplication and failure recovery sequence.
 
 ## Availability and recovery targets
 
