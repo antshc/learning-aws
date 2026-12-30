@@ -1,6 +1,6 @@
 <mxfile host="app.diagrams.net">
   <diagram name="Page-1" id="ZOMm1ug-bzj49B465IIZ">
-    <mxGraphModel dx="4770" dy="3029" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0">
+    <mxGraphModel dx="3312" dy="2113" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
@@ -368,6 +368,15 @@
             <mxGeometry height="120" width="240" x="1210" y="520" as="geometry" />
           </mxCell>
         </object>
+        <mxCell id="MHXeFkzPdF0J-L7NY8bn-16" parent="1" style="shape=note;size=15;align=left;spacingLeft=10;html=1;whiteSpace=wrap;verticalAlign=top;" value="&lt;div&gt;Messaging&lt;/div&gt;&lt;div&gt;Orders must be processed asynchronously.&lt;/div&gt;&lt;div&gt;Payment, inventory and notification services must process order events independently.&lt;/div&gt;&lt;div&gt;Failed messages must be recoverable.&lt;/div&gt;&lt;div&gt;Duplicate messages must not result in duplicate payments.&lt;/div&gt;&lt;div&gt;---------------------------------------------------------------------&lt;/div&gt;&lt;div&gt;&lt;div&gt;Orders must be processed asynchronously.&lt;/div&gt;&lt;div&gt;Payment, inventory and notification services must process order events independently.&lt;/div&gt;&lt;div&gt;Failed messages must be recoverable.&lt;/div&gt;&lt;/div&gt;&lt;div&gt;-&amp;gt;&amp;nbsp;&lt;span style=&quot;background-color: transparent; color: light-dark(#000000, var(--ge-light-color, #ffffff));&quot;&gt;Order payment and inventory process using the AWS SNS publisher subscriber pattern&lt;/span&gt;&lt;/div&gt;&lt;div&gt;, use the SAGA pattern using the AWS lambda steps&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;Failed messages must be recoverable.&lt;/div&gt;&lt;div&gt;-&amp;gt; SNS use the dead later queue pattern&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;Duplicate messages must not result in duplicate payments.&lt;/div&gt;&lt;div&gt;-&amp;gt; use the seperate postress sql database to handle indepotency for the messages. save before send , change after sucefull processing&lt;/div&gt;" vertex="1">
+          <mxGeometry height="494.5" width="590" x="2760" y="735.5" as="geometry" />
+        </mxCell>
+        <mxCell id="MHXeFkzPdF0J-L7NY8bn-19" parent="1" style="shape=note;size=15;align=left;spacingLeft=10;html=1;whiteSpace=wrap;verticalAlign=top;" value="&lt;div&gt;High availability and disaster recovery&lt;/div&gt;&lt;div&gt;Survive an Availability Zone failure automatically.&lt;/div&gt;&lt;div&gt;Recover from an entire region failure.&lt;/div&gt;&lt;div&gt;RPO: Maximum 5 minutes.&lt;/div&gt;&lt;div&gt;RTO: Maximum 30 minutes.&lt;/div&gt;&lt;div&gt;Recover accidentally deleted database records and files.&lt;/div&gt;&lt;div&gt;-----------------------------------------------&lt;/div&gt;&lt;div&gt;Survive an Availability Zone failure automatically.&lt;/div&gt;&lt;div&gt;-&amp;gt; scale the containers and lambda funcitons in the seperate availablity zones&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;RPO: Maximum 5 minutes.&lt;/div&gt;&lt;div&gt;-&amp;gt; create auto snapshots every 5 minutes, configure lambda to do that&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;RTO: Maximum 30 minutes.&lt;/div&gt;&lt;div&gt;-&amp;gt; save backups in teh recovery region&amp;nbsp;&lt;/div&gt;&lt;div&gt;-&amp;gt; have the minimal infrsatructure hosted and ready to run after backup applied&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;Recover accidentally deleted database records&lt;/div&gt;&lt;div&gt;-&amp;gt; use backups&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;&lt;div&gt;S3 bukets ffiles.&lt;/div&gt;&lt;div&gt;-&amp;gt; use versions&lt;/div&gt;&lt;div&gt;&lt;br&gt;&lt;/div&gt;" vertex="1">
+          <mxGeometry height="390" width="480" x="2800" y="1410" as="geometry" />
+        </mxCell>
+        <mxCell id="MHXeFkzPdF0J-L7NY8bn-22" parent="1" style="shape=note;size=15;align=left;spacingLeft=10;html=1;whiteSpace=wrap;" value="Comment text" vertex="1">
+          <mxGeometry height="40" width="150" x="3430" y="1520" as="geometry" />
+        </mxCell>
       </root>
     </mxGraphModel>
   </diagram>
