@@ -8,11 +8,11 @@ This is a 20–30 minute, reviewer-oriented target design for the [e-commerce pl
 
 Use a low-management, Multi-AZ AWS architecture with:
 
-- ECS Fargate for the ASP.NET Core API.
+- ECS Fargate for the ASP.NET Core API and a separate continuously running .NET outbox publisher.
 - Aurora PostgreSQL for transactional orders and payments.
 - DynamoDB for carts and idempotency records.
 - S3 and CloudFront for frontend assets and images.
-- SNS FIFO plus one SQS FIFO queue per consumer for asynchronous orders.
+- SNS FIFO plus one SQS FIFO queue per Lambda consumer for asynchronous orders.
 - A warm-standby recovery region to meet the 5-minute RPO and 30-minute RTO.
 
 ## C4 deployment diagram
@@ -45,7 +45,7 @@ C4Deployment
             }
             Deployment_Node(app_tier, "Private App Subnets - 2 AZs", "Private subnets", "No public IPs") {
                 Container(api, "Store API", "ASP.NET Core on ECS Fargate", "Handles catalog, cart, order, and invoice requests")
-                Container(publisher, "Outbox Publisher", "Lambda or ECS worker", "Publishes committed order events")
+                Container(publisher, "Outbox Publisher", ".NET BackgroundService on ECS Fargate", "Continuously polls and publishes committed order events")
                 Container(consumers, "Order Consumers", "AWS Lambda", "Independent payment, inventory, and notification handlers")
             }
             Deployment_Node(data_tier, "Isolated Data Subnets - 2 AZs", "Private subnets", "Accessible only through service security groups") {
@@ -163,8 +163,9 @@ C4Deployment
   - **Tech stack:** ASP.NET Core, EF Core/Npgsql, AWS SDK for .NET, JWT bearer authentication.
   - **AWS resources:** ECS Fargate service and task definitions, ECR, ALB target group, task IAM role, Aurora, DynamoDB, ElastiCache, S3, Secrets Manager, CloudWatch.
 - **Outbox Publisher** — Reads committed outbox records and reliably publishes order events.
-  - **Tech stack:** .NET Lambda function (scheduled by EventBridge) or .NET BackgroundService on ECS Fargate; Npgsql and AWS SDK for .NET.
-  - **AWS resources:** Lambda and EventBridge schedule, or ECS service/task definition and ECR; Aurora, SNS FIFO topic, IAM execution/task role, Secrets Manager, CloudWatch.
+  - **Tech stack:** .NET Worker Service (`BackgroundService`), Npgsql and AWS SDK for .NET.
+  - **AWS resources:** Dedicated ECS Fargate service (two small tasks across two AZs), task definition, ECR, Aurora, SNS FIFO topic, IAM task/execution roles, Secrets Manager, CloudWatch. No ALB required.
+  - **Rationale:** Continuous polling gives predictable, low publishing latency for an interactive checkout and reuses the existing ECS cluster. Claim pending records using short database transactions and expiring leases; retry with the same event ID and mark published only after SNS acknowledges.
 - **Payment Consumer** — Charges the external payment provider using a stable idempotency key and records payment status.
   - **Tech stack:** .NET Lambda, HttpClient, EF Core/Npgsql, AWS SDK for .NET.
   - **AWS resources:** Lambda, dedicated SQS FIFO queue and FIFO DLQ, Aurora, DynamoDB, Secrets Manager, IAM role, CloudWatch, NAT Gateway for provider access.
@@ -180,6 +181,8 @@ C4Deployment
 - **ERP Integration** — Exchanges approved records with the on-premises ERP from the Store API.
   - **Tech stack:** ASP.NET Core integration adapter; ERP-specific protocol/API.
   - **AWS resources:** ECS task, Site-to-Site VPN, virtual private gateway, customer gateway resource, VPC route tables.
+
+**Compute rationale:** ECS Fargate is selected for the continuously polling outbox publisher. Lambda is selected for the three event-driven SQS consumers: independent scaling, short invocations and no idle worker tasks. A scheduled Lambda publisher would be better for infrequent, delay-tolerant workloads but is not part of this design.
 
 ### Managed AWS services
 
@@ -222,7 +225,7 @@ C4Deployment
 - **IAM:** Separate least-privilege ECS task roles, ECS task execution roles, Lambda execution roles, resource policies and replication roles.
 - **Hybrid connectivity:** AWS Site-to-Site VPN connection with two IPsec tunnels, virtual private gateway and customer gateway; route propagation or static routes for approved ERP networks.
 - **Certificates:** CloudFront ACM certificate in us-east-1; ALB ACM certificate in each deployed region. ACM renews eligible managed certificates.
-- **Disaster recovery:** Pre-deployed recovery ALB/ECS, Aurora Global Database secondary, DynamoDB replicas, destination S3 buckets and ECR replication; provision regional secrets/keys, queues, workers, cache, VPN and authentication recovery before failover. Activate consumers only in the active region and replay/reconcile unfinished orders from durable business state because SQS queue contents do not automatically replicate between regions.
+- **Disaster recovery:** Pre-deployed recovery ALB/ECS, Aurora Global Database secondary, DynamoDB replicas, destination S3 buckets and ECR replication; provision regional secrets/keys, queues, workers, cache, VPN and authentication recovery before failover. Run the outbox publisher and consumers only in the active region; pre-provision the recovery publisher service with desired count zero and activate it after database promotion, then replay/reconcile unfinished orders from durable business state because SQS queue contents do not automatically replicate between regions.
 
 > S3, DynamoDB, SNS, SQS and other regional managed services are outside the application VPC; VPC endpoints provide private access. In the diagram, their deployment grouping is logical, not physical subnet placement.
 
@@ -234,8 +237,8 @@ C4Deployment
 | --- | --- |
 | Normal traffic: 200 requests/sec. | At least two ECS Fargate API tasks across two AZs behind ALB; load-test baseline task and Aurora sizing. |
 | Peak traffic: 2,000 requests/sec. | ALB distributes traffic across scaled ECS tasks; validate 2,000 RPS, latency, errors and database capacity under load. |
-| Automatically scale based on demand. | ECS Service Auto Scaling using ALB requests per target or CPU; Lambda concurrency follows SQS backlog; DynamoDB on-demand. |
-| Minimize infrastructure management and idle costs. | Fargate and Lambda eliminate server management; scale to minimum API capacity, use on-demand DynamoDB and a small warm DR fleet. |
+| Automatically scale based on demand. | ECS API scaling by ALB requests per target or CPU; publisher scales independently by outbox backlog/age (bounded by DB capacity); Lambda consumers scale with SQS backlog; DynamoDB on-demand. |
+| Minimize infrastructure management and idle costs. | Fargate and Lambda eliminate server management; keep minimum API and publisher tasks, scale Lambda consumers on demand, use on-demand DynamoDB and a small warm DR fleet. |
 | Frontend and API accessible over HTTPS. | Route 53 resolves storefront to CloudFront and API to ALB. ACM certificates provide HTTPS; ALB forwards HTTPS to ECS. WAF filters public traffic. |
 | Database must not be publicly accessible. | Aurora in isolated data subnets across two AZs; public access disabled; SG permits PostgreSQL only from authorized application and worker SGs. |
 | Backend services communicate privately. | Private Fargate/Lambda ENIs, internal VPC routes, service SGs and VPC endpoints; IAM task/execution roles restrict AWS API access. |
@@ -245,16 +248,16 @@ C4Deployment
 | Shopping carts require fast key-based access. | DynamoDB partition key e.g. customer/cart ID; on-demand capacity, TTL for expiring carts and PITR. |
 | Product images must load quickly for international customers. | Private S3 origin accessed through CloudFront OAC; edge-cache images near customers with cache-control and versioned URLs. |
 | Frequently accessed product information should be cached. | ElastiCache Valkey/Redis-compatible cache-aside for catalog reads; TTL and invalidation on product updates. |
-| Orders must be processed asynchronously. | Transactional outbox publisher sends committed OrderCreated events to SNS FIFO; API responds without waiting for consumers. |
+| Orders must be processed asynchronously. | Dedicated ECS publisher continuously polls committed outbox records and publishes OrderCreated to SNS FIFO; API responds without waiting for consumers. |
 | Payment, inventory and notification services must process order events independently. | SNS FIFO fan-out to three dedicated SQS FIFO queues; one Lambda consumer per queue, with independent concurrency and retries. |
 | Failed messages must be recoverable. | SQS visibility timeout and retry/redrive policy; dedicated FIFO DLQ per consumer, CloudWatch alarm and controlled redrive after fixing the failure. |
 | Duplicate messages must not result in duplicate payments. | Stable payment/order ID as provider idempotency key; durable DynamoDB idempotency records, conditional writes and reconciliation before retrying uncertain outcomes. |
 | Survive an Availability Zone failure automatically. | ALB and ECS across two AZs; Aurora failover to reader in another AZ; ElastiCache Multi-AZ failover and AZ-local NAT Gateways. |
-| Recover from an entire region failure. | Warm DR VPC and ALB/ECS; promote Aurora secondary, activate regional consumers, use replicated DynamoDB/S3 data and shift API DNS via Route 53. |
+| Recover from an entire region failure. | Warm DR VPC and ALB/ECS; promote Aurora secondary, activate regional publisher and consumers, use replicated DynamoDB/S3 data and shift API DNS via Route 53. |
 | **RPO:** Maximum 5 minutes. | Aurora Global Database, DynamoDB Global Tables and S3 CRR; monitor lag and retain replayable outbox events. Async replication does not guarantee 5 minutes; validate in DR tests. |
 | **RTO:** Maximum 30 minutes. | Pre-deploy warm application, networking and regional dependencies; promote data tier, scale tasks, activate workers, restore authentication and shift DNS; test end-to-end recovery time. |
 | Recover accidentally deleted database records and files. | Aurora and DynamoDB PITR restore into separate resources to recover records; S3 versioning restores prior object versions. |
-| Monitor application errors and performance. | CloudWatch logs, metrics, dashboards and alarms for API 5xx/latency, ECS CPU/memory, Lambda errors and database health; X-Ray traces. |
+| Monitor application errors and performance. | CloudWatch logs, metrics, dashboards and alarms for API 5xx/latency, ECS CPU/memory, outbox backlog/oldest unpublished event age, Lambda errors and database health; X-Ray traces. |
 | Alert administrators about growing message backlogs. | CloudWatch alarms on SQS oldest-message age, visible-message count and DLQ depth; SNS alerts administrators. |
 | Track AWS infrastructure changes. | CloudTrail records AWS API activity; AWS Config tracks resource configuration changes and compliance. |
 | Receive alerts when monthly spending exceeds the budget. | AWS Budgets sends actual/forecast threshold notifications; Cost Anomaly Detection alerts on unusual spend. |
@@ -263,7 +266,7 @@ C4Deployment
 
 1. Customer authenticates through Cognito and calls the API over HTTPS.
 2. The API commits the order and an outbox event in one Aurora transaction.
-3. The publisher reads committed events and publishes `OrderCreated`.
+3. The dedicated ECS publisher continuously polls and claims committed outbox records, publishes `OrderCreated` with a stable event ID, then marks each record published after SNS acknowledges it.
 4. SNS FIFO fans out to three SQS FIFO queues.
 5. Payment uses the stable order/payment ID as the provider idempotency key.
 6. Exhausted messages move to the consumer DLQ and create an alert.
@@ -278,8 +281,8 @@ C4Deployment
 
 ## Cost choices
 
-- Fargate, Lambda, and DynamoDB on-demand avoid idle servers.
-- Maintain only the minimum multi-AZ API capacity and a small warm DR fleet.
+- Fargate removes server management; Lambda consumers and on-demand DynamoDB avoid idle consumer capacity. The continuously polling publisher requires a small always-running ECS service.
+- Maintain only minimum multi-AZ API and publisher capacity and a small warm DR fleet.
 - Cache public assets and catalog reads through CloudFront and ElastiCache.
 - Apply S3 lifecycle policies.
 - Use Budgets/Cost Anomaly Detection for notification; use SCPs only when policy must block a spend source.
