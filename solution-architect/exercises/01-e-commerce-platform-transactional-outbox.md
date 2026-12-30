@@ -54,44 +54,47 @@ The publisher claims an eligible batch using a short transaction with `SELECT ..
 Sketch — not the implementation. A publisher crashes after SNS accepts the event, leaving its outbox record unpublished locally:
 
 ```mermaid
-sequenceDiagram
-    participant API as Store API (ECS)
-    participant DB as Aurora PostgreSQL
-    participant A as Publisher A (ECS)
-    participant B as Publisher B (ECS)
-    participant SNS as SNS FIFO
-    participant Q as SQS FIFO queues
-    participant C as Lambda consumers
+%%{init: {'themeVariables': {'lineColor': '#8b949e'}}}%%
+%% diagram-id: ecommerce-outbox-publication-swimlane
+swimlane-beta TB
+  accTitle: Transactional outbox publication and recovery
+  accDescr: Owners of atomic event creation, publication, lease recovery and asynchronous consumption.
 
-    API->>DB: BEGIN
-    API->>DB: Insert Order + Pending Payment + Pending Outbox
-    API->>DB: COMMIT
-    DB-->>API: Committed
-
-    A->>DB: Claim pending event (short transaction)
-    DB-->>A: Publishing, claim token A, lease deadline
-    A->>SNS: Publish stable EventId and OrderId group
-    SNS->>Q: Fan out to payment, inventory, notification
-    SNS-->>A: Accepted
-
-    alt Publisher records acknowledgment
-        A->>DB: Mark Published if claim token A matches
-    else Publisher crashes before marking Published
-        Note over A,DB: Record remains Publishing
-        B->>DB: Poll while lease is valid
-        DB-->>B: Event not claimable
-        Note over DB: Lease expires
-        B->>DB: Reclaim using new claim token B
-        DB-->>B: Same event and payload
-        B->>SNS: Retry with original EventId and OrderId
-        Note over SNS,Q: Suppressed within dedup window; duplicate possible later
-        SNS-->>B: Accepted
-        B->>DB: Mark Published if claim token B matches
-    end
-
-    Q->>C: Deliver or redeliver event
-    C-->>Q: Acknowledge after idempotent processing
-    Note over DB: Retain Published event until recovery window expires
+  subgraph api [Store API - ECS]
+    start([Order received])
+    prepare["1 - Create order, pending payment and event"]
+  end
+  subgraph db [Aurora PostgreSQL]
+    commit["2 - Commit all three records atomically"]
+    mark["6 - Mark Published if claim token matches"]
+    published([Published; retain for replay])
+  end
+  subgraph workers [Outbox Publisher - ECS]
+    claim["3 - Worker A claims event and stores lease"]
+    decision{"5 - A records SNS acknowledgment?"}
+    waitlease["5a.1 - Wait for expired lease"]
+    reclaim["5a.2 - Worker B reclaims with new token"]
+    republish["5a.3 - Retry with original event identity"]
+  end
+  subgraph broker [SNS FIFO and SQS FIFO]
+    accepted["4 - Accept publish and fan out"]
+    repeated["5a.4 - Accept retry; suppress within dedup window"]
+  end
+  subgraph consumers [Payment, Inventory, Notification - Lambda]
+    process["4a.1 - Process delivered events idempotently"]
+    ack["4a.2 - Acknowledge successful processing"]
+    finished([Order events processed])
+  end
+  start --> prepare --> commit --> claim
+  claim -->|EventId and OrderId group| accepted
+  accepted -->|Publish accepted| decision
+  decision -->|Yes| mark
+  mark --> published
+  decision -->|No - A crashed| waitlease --> reclaim --> republish
+  republish --> repeated -->|Acknowledged| mark
+  accepted -->|Independent queue delivery| process --> ack --> finished
+  repeated -.->|Possible duplicate| process
+  classDef default fill:#242424,stroke:#8b949e,color:#c9d1d9,stroke-width:1px
 ```
 
 ## Benefits and Trade-offs
