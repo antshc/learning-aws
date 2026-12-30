@@ -49,49 +49,51 @@ TTL is separate from lock expiration: DynamoDB eventually deletes expired items,
 
 ## Example
 
-Sketch — not the implementation. Successful charge followed by a Lambda timeout before the local result is saved:
+Sketch — not the implementation. The Store API and publisher first create and deliver the committed event as shown in the [Transactional Outbox](./01-e-commerce-platform-transactional-outbox.md). This swimlane starts at the payment queue and illustrates a successful charge followed by a Lambda timeout before the local result is saved:
 
 ```mermaid
-sequenceDiagram
-    participant API as Store API (ECS)
-    participant DB as Aurora PostgreSQL
-    participant Outbox as Outbox Publisher (ECS)
-    participant SNS as SNS FIFO
-    participant Q as SQS FIFO
-    participant L as Payment Lambda + Powertools
-    participant D as DynamoDB
-    participant P as Payment Provider
+%%{init: {'themeVariables': {'lineColor': '#8b949e'}}}%%
+%% diagram-id: ecommerce-payment-idempotency-swimlane
+swimlane-beta TB
+  accTitle: Payment idempotency and recovery
+  accDescr: Owners of lock acquisition, the external charge, timeout recovery and durable acknowledgment.
 
-    API->>DB: Commit Order + Pending Payment + Outbox
-    Outbox->>DB: Read committed events
-    Outbox->>SNS: Publish OrderCreated with PaymentId
-    SNS->>Q: Fan out payment event
-    SNS-->>Outbox: Acknowledge publication
-    Outbox->>DB: Mark event published
-    Q->>L: Deliver event (via event source mapping)
-    L->>D: Acquire idempotency record conditionally
-    D-->>L: Acquired, in progress
-    L->>DB: Read payment state
-    L->>P: Charge using stable PaymentId key
-    P-->>L: Charge successful, ProviderTransactionId
-    Note over L,DB: Lambda times out before saving result
-    Note over D: In-progress deadline expires; record may remain
-    Note over Q: Message is not acknowledged
-
-    Q->>L: Redeliver event
-    L->>D: Reclaim expired in-progress record
-    D-->>L: Acquired
-    L->>DB: Read authoritative payment state
-    alt Already completed in Aurora
-        DB-->>L: Existing successful result
-    else Payment still pending or uncertain
-        L->>P: Reconcile or retry with original key within safe window
-        P-->>L: Existing successful charge (same transaction)
-        L->>DB: Persist successful payment and provider ID
-    end
-    L->>D: Mark idempotency record completed
-    L-->>Q: Successful processing (event source deletes message)
-    Note over D,DB: TTL eventually removes cached record; Aurora retains outcome
+  subgraph queue [SQS FIFO - Payment queue]
+    start([OrderCreated available])
+    deliver["1 - Deliver payment event"]
+    redeliver["7a.1 - Redeliver unacknowledged event"]
+    ack["10 - Delete message after successful Lambda response"]
+    done([Payment complete])
+  end
+  subgraph lambda [Payment Lambda - Powertools]
+    guard["2 - Start guarded processing"]
+    request["5 - Charge using original PaymentId"]
+    crash{"7 - Lambda times out before saving?"}
+    resume["7a.2 - Retry guarded processing"]
+    reconcile["7a.5a.1 - Reconcile or retry original key"]
+    reuse["7a.5b.1 - Reuse durable successful result"]
+  end
+  subgraph dynamo [DynamoDB - Idempotency]
+    lock["3 - Acquire in-progress record conditionally"]
+    reclaim["7a.3 - Reclaim after in-progress expiration"]
+    complete["9 - Mark record completed"]
+  end
+  subgraph db [Aurora PostgreSQL]
+    read["4 - Read pending payment state"]
+    reread["7a.4 - Read authoritative payment state"]
+    paid{"7a.5 - Payment already completed?"}
+    persist["8 - Save successful payment and provider ID"]
+  end
+  subgraph provider [External payment provider]
+    charge["6 - Charge once and return transaction ID"]
+    existing["7a.5a.2 - Return existing charge if safe"]
+  end
+  start --> deliver --> guard --> lock --> read --> request --> charge --> crash
+  crash -->|No| persist --> complete --> ack --> done
+  crash -->|Yes| redeliver --> resume --> reclaim --> reread --> paid
+  paid -->|Yes| reuse --> complete
+  paid -->|No| reconcile --> existing --> persist
+  classDef default fill:#242424,stroke:#8b949e,color:#c9d1d9,stroke-width:1px
 ```
 
 ## Benefits and Trade-offs
