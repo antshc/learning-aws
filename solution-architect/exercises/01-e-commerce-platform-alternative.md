@@ -271,7 +271,10 @@ C4Deployment
 5. Payment Lambda uses Powertools/DynamoDB to coordinate retries and sends the stable payment ID to the provider as its idempotency key; it saves the result in Aurora.
 6. Exhausted messages move to the consumer DLQ and create an alert.
 
-**Cross-cutting concept:** [Payment Idempotency](./01-e-commerce-platform-payment-idempotency.md) — payment identity, Powertools-managed locking, TTL, external provider deduplication and failure recovery sequence.
+**Cross-cutting concepts:**
+
+- [Transactional Outbox](./01-e-commerce-platform-transactional-outbox.md) — atomic event creation, ECS publisher, PostgreSQL claims and leases, retries, retention and failure recovery sequence.
+- [Payment Idempotency](./01-e-commerce-platform-payment-idempotency.md) — payment identity, Powertools-managed locking, TTL, external provider deduplication and failure recovery sequence.
 
 ## Availability and recovery targets
 
